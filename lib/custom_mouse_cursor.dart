@@ -7,9 +7,8 @@ import 'dart:math' as math;
 import 'dart:ui';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
-import 'package:chalkdart/chalk.dart';
 
 class _Logger {
   static const logging = false; // set to false for release
@@ -347,8 +346,8 @@ class CustomMouseCursor extends MouseCursor {
   }) async {
     double exactAssetDevicePixelRatio = nativeDevicePixelRatio;
     if (_Logger.logging) {
-      _Logger.log(chalk.green(
-          '\n\n${useExactAssetImage ? 'EXACT' : ''}Asset() assetName=$assetName useExactAssetImage=$useExactAssetImage nativeDevicePixelRatio=$nativeDevicePixelRatio existingCursorToUpdate=$existingCursorToUpdate'));
+      _Logger.log(
+          '\n\n${useExactAssetImage ? 'EXACT' : ''}Asset() assetName=$assetName useExactAssetImage=$useExactAssetImage nativeDevicePixelRatio=$nativeDevicePixelRatio existingCursorToUpdate=$existingCursorToUpdate');
     }
     // If we have a ImageConfiguration object already from didChangeDependencies() being called
     // use that to use AssetImage to do a DPI aware loading of the pointer
@@ -479,8 +478,8 @@ class CustomMouseCursor extends MouseCursor {
     assert(_assetBundleImageProvider != null);
 
     if (_Logger.logging) {
-      _Logger.log(chalk.brightGreen(
-          'ENTERING _updateAssetToNewDpi( newDevicePixelRatio=$newDevicePixelRatio )   nativeDevicePixelRatio=$nativeDevicePixelRatio _exactAssetDevicePixelRatio=$_exactAssetDevicePixelRatio'));
+      _Logger.log(
+          'ENTERING _updateAssetToNewDpi( newDevicePixelRatio=$newDevicePixelRatio )   nativeDevicePixelRatio=$nativeDevicePixelRatio _exactAssetDevicePixelRatio=$_exactAssetDevicePixelRatio');
     }
     bool useExactAssetImage =
         (originStory == _CustomMouseCursorCreationType.exactasset);
@@ -568,7 +567,7 @@ class CustomMouseCursor extends MouseCursor {
     ///
     /// The icon can be null, in which case the widget will render as an empty
     /// space of the specified [size].
-    final IconData icon, {
+    IconData icon, {
     /// The size of the cursor to create in logical pixels.
     /// A size X size square cursor will be created.
     ///
@@ -597,7 +596,7 @@ class CustomMouseCursor extends MouseCursor {
     ///  * [weight], for controlling stroke weight.
     ///  * [grade], for controlling stroke weight in a more granular way.
     ///  * [opticalSize], for controlling optical size.
-    final double? fill,
+    double? fill,
 
     /// The stroke weight for drawing the icon.
     ///
@@ -612,7 +611,7 @@ class CustomMouseCursor extends MouseCursor {
     ///  * [grade], for controlling stroke weight in a more granular way.
     ///  * [opticalSize], for controlling optical size.
     ///  * https://fonts.google.com/knowledge/glossary/weight_axis
-    final double? weight,
+    double? weight,
 
     /// The grade (granular stroke weight) for drawing the icon.
     ///
@@ -635,7 +634,7 @@ class CustomMouseCursor extends MouseCursor {
     ///  * [weight], for controlling stroke weight in a less granular way.
     ///  * [opticalSize], for controlling optical size.
     ///  * https://fonts.google.com/knowledge/glossary/grade_axis
-    final double? grade,
+    double? grade,
 
     /// The optical size for drawing the icon.
     ///
@@ -654,14 +653,14 @@ class CustomMouseCursor extends MouseCursor {
     ///  * [weight], for controlling stroke weight.
     ///  * [grade], for controlling stroke weight in a more granular way.
     ///  * https://fonts.google.com/knowledge/glossary/optical_size_axis
-    final double? opticalSize,
+    double? opticalSize,
 
     /// The color to use when drawing the icon.
     ///
     /// Defaults to the [Colors.black].
     ///
     ///
-    final Color color = Colors.black,
+    Color color = const Color(0xFF000000),
 
     /// A list of [Shadow]s that will be painted underneath the icon.
     ///
@@ -672,7 +671,7 @@ class CustomMouseCursor extends MouseCursor {
     /// equivalent as order produces differing transparency.
     ///
     /// Defaults to undefined.
-    final List<Shadow>? shadows,
+    List<Shadow>? shadows,
 
     /// An existing cursor that should be updated instead of creating a new cursor.
     /// This is used on DevicePixelRatio changes to update the cursors backing
@@ -700,8 +699,8 @@ class CustomMouseCursor extends MouseCursor {
         _getCurrentDevicePixelRatioFromLastConfigOrWindow();
     if (currentDevicePixelRatio != 1.0) {
       if (_Logger.logging) {
-        _Logger.log(chalk.color.pink(
-            '\n \n  \n   \nEntering ICON creation currentDevicePixelRatio=$currentDevicePixelRatio'));
+        _Logger.log(
+            '\n \n  \n   \nEntering ICON creation currentDevicePixelRatio=$currentDevicePixelRatio');
         _Logger.log('  Must adjust size=$size   hotX=$hotX   hotY=$hotY ');
       }
       double adjustRatio = currentDevicePixelRatio / 1.0;
@@ -756,8 +755,8 @@ class CustomMouseCursor extends MouseCursor {
           (_iconCreationInfo!.hotYInLogicalPixels * scaleRatio).round();
 
       if (_Logger.logging) {
-        _Logger.log(chalk.cyan(
-            '  updateIconToNewDpi() making icon at newSize=$newSize   (scaleRatio=$scaleRatio)'));
+        _Logger.log(
+            '  updateIconToNewDpi() making icon at newSize=$newSize   (scaleRatio=$scaleRatio)');
       }
       ui.Image iconImage = _createImageFromIconSync(_iconCreationInfo!.icon,
           size: newSize,
@@ -798,8 +797,8 @@ class CustomMouseCursor extends MouseCursor {
     String? key,
   }) async {
     if (_Logger.logging) {
-      _Logger.log(chalk.color.teal(
-          'image() - creating custom cursor from ${thisImagesDevicePixelRatio}x image'));
+      _Logger.log(
+          'image() - creating custom cursor from ${thisImagesDevicePixelRatio}x image');
     }
     final cursor = await _commonCursorImageInstaller(
         uiImage, hotX, hotY, thisImagesDevicePixelRatio);
@@ -833,8 +832,8 @@ class CustomMouseCursor extends MouseCursor {
       throw ('addImage() called on CustomMouseCursor that was not created via image() ($originStory)');
     }
     if (_Logger.logging) {
-      _Logger.log(chalk.color.lime(
-          'addImage() - adding ${thisImagesDevicePixelRatio}x image to custom cursor'));
+      _Logger.log(
+          'addImage() - adding ${thisImagesDevicePixelRatio}x image to custom cursor');
     }
     double rescaleRatioRequiredForImage =
         thisImagesDevicePixelRatio / nativeDevicePixelRatio;
@@ -898,8 +897,8 @@ class CustomMouseCursor extends MouseCursor {
         '_updateImageToNewDpi() called on non image cursor ($originStory key=$key)');
 
     if (_Logger.logging) {
-      _Logger.log(chalk.brightGreen(
-          'ENTERING _updateImageToNewDpi( newDevicePixelRatio=$newDevicePixelRatio ) '));
+      _Logger.log(
+          'ENTERING _updateImageToNewDpi( newDevicePixelRatio=$newDevicePixelRatio ) ');
     }
     // we at least need the original image in the cache so we can scale a new one..
     if (!_dprBitmapCache.containsKey(nativeDevicePixelRatio)) {
@@ -931,8 +930,8 @@ class CustomMouseCursor extends MouseCursor {
         final rawBgraUint8 = cacheEntry.imageBuffer;
 
         if (_Logger.logging) {
-          _Logger.log(chalk.red.onBrightWhite(
-              'about to use decodeImageFromPixels() to decode BRGA buffer and scale'));
+          _Logger.log(
+              'about to use decodeImageFromPixels() to decode BRGA buffer and scale');
         }
         // Decode our raw BGRA pixel buffer back to a uiImage.
         final Completer<ui.Image> completer = Completer<ui.Image>();
@@ -950,26 +949,26 @@ class CustomMouseCursor extends MouseCursor {
         );
         uiImage = await completer.future;
         if (_Logger.logging) {
-          _Logger.log(chalk.red.onBrightWhite(
-              'DONE WITH decodeImageFromPixels() width=${uiImage.width} height=${uiImage.height}'));
+          _Logger.log(
+              'DONE WITH decodeImageFromPixels() width=${uiImage.width} height=${uiImage.height}');
         }
       } else {
         if (_Logger.logging) {
-          _Logger.log(chalk.red(
-              '_dprBitmapCache.containsKey(nativeDevicePixelRatio)=${_dprBitmapCache.containsKey(nativeDevicePixelRatio)}'));
+          _Logger.log(
+              '_dprBitmapCache.containsKey(nativeDevicePixelRatio)=${_dprBitmapCache.containsKey(nativeDevicePixelRatio)}');
         }
         final rawUint8 = _dprBitmapCache[nativeDevicePixelRatio]!.imageBuffer;
 
         if (_Logger.logging) {
-          _Logger.log(chalk.red.onBrightWhite(
-              'about to call _createUIImageFromUint8ListBufferPossiblyScale()'));
+          _Logger.log(
+              'about to call _createUIImageFromUint8ListBufferPossiblyScale()');
         }
         uiImage = await _createUIImageFromPNGUint8ListBufferAndPossiblyScale(
             rawUint8,
             rescaleRatioRequiredForImage: rescaleRatioRequiredForImage);
         if (_Logger.logging) {
-          _Logger.log(chalk.red.onBrightWhite(
-              'BACK FROM call to _createUIImageFromUint8ListBufferPossiblyScale()'));
+          _Logger.log(
+              'BACK FROM call to _createUIImageFromUint8ListBufferPossiblyScale()');
         }
       }
       if (_Logger.logging) {
@@ -1013,8 +1012,8 @@ class CustomMouseCursor extends MouseCursor {
     CustomMouseCursor? existingCursorToUpdate,
   }) async {
     if (_Logger.logging) {
-      _Logger.log(chalk.brightWhite(
-          'ENTERING _commonCursorImageInstaller() with existingCursorToUpdate=$existingCursorToUpdate'));
+      _Logger.log(
+          'ENTERING _commonCursorImageInstaller() with existingCursorToUpdate=$existingCursorToUpdate');
     }
     // todo: tmm - Maybe not best place but ensure we have callbacks to detect DevicePixelRatio changes ?
     _setupViewsOnMetricChangedCallbacks();
@@ -1171,8 +1170,8 @@ class CustomMouseCursor extends MouseCursor {
   bool switchToCachedDevicePixelRatioIfPossible(
       double desiredDevicePixelRatio) {
     if (false && _Logger.logging) {
-      _Logger.log(chalk.red(
-          'switchToCachedDevicePixelRatioIfPossible($desiredDevicePixelRatio) _dprBitmapCache.containsKey($_dprBitmapCache.containsKey(desiredDevicePixelRatio))=${_dprBitmapCache.containsKey(desiredDevicePixelRatio)}'));
+      _Logger.log(
+          'switchToCachedDevicePixelRatioIfPossible($desiredDevicePixelRatio) _dprBitmapCache.containsKey($_dprBitmapCache.containsKey(desiredDevicePixelRatio))=${_dprBitmapCache.containsKey(desiredDevicePixelRatio)}');
     }
     // First we check this cursors DPR cache
     // If it's in our cache then switch to the cached image for this DPR.
@@ -1286,8 +1285,8 @@ class CustomMouseCursor extends MouseCursor {
       double nativeDevicePixelRatio,
       Map<double, _CustomMouseCursorDPRBitmapCache>? dprBitmapCache) {
     if (_Logger.logging) {
-      _Logger.log(chalk.bgYellow(
-          'Entered _createCursorCSSDefinition() and nativeDevicePixelRatio=$nativeDevicePixelRatio  dprBitmapCache=$dprBitmapCache'));
+      _Logger.log(
+          'Entered _createCursorCSSDefinition() and nativeDevicePixelRatio=$nativeDevicePixelRatio  dprBitmapCache=$dprBitmapCache');
     }
     //TRACKINGDEBUG//base64ImageDataUri='  ADDING DPR=$nativeDevicePixelRatio ';
 
@@ -1448,13 +1447,13 @@ class CustomMouseCursor extends MouseCursor {
   static void ensurePointersMatchDevicePixelRatio(BuildContext? context) async {
     if (_Logger.logging) {
       _Logger.log(
-          chalk.color.hotpink('ENTERED ensurePointersMatchDevicePixelRatio()'));
+          'ENTERED ensurePointersMatchDevicePixelRatio()');
     }
     double devicePixelRatio = _getDevicePixelRatioFromView();
     if (devicePixelRatio == _lastEnsuredDevicePixelRatio) {
       if (_Logger.logging) {
-        _Logger.log(chalk.brightBlue(
-            '  lastEnsuredDevicePixelRatio IMMEDIATE RETURN already $_lastEnsuredDevicePixelRatio'));
+        _Logger.log(
+            '  lastEnsuredDevicePixelRatio IMMEDIATE RETURN already $_lastEnsuredDevicePixelRatio');
       }
       return;
     }
@@ -1644,8 +1643,8 @@ class CustomMouseCursor extends MouseCursor {
     }
 
     if (_Logger.logging) {
-      _Logger.log(chalk.color.orange(
-          'getDevicePixelRatioFromView() called    :  usePlatformDipatcherOnMetricsChanged=$_usePlatformDipatcherOnMetricsChanged'));
+      _Logger.log(
+          'getDevicePixelRatioFromView() called    :  usePlatformDipatcherOnMetricsChanged=$_usePlatformDipatcherOnMetricsChanged');
     }
     late double devicePixelRatio;
     if (_usePlatformDipatcherOnMetricsChanged) {
@@ -1689,8 +1688,8 @@ class CustomMouseCursor extends MouseCursor {
     if (!_onMetricChangedCallbackSet && !_noOnMetricsChangedHook) {
       _onMetricChangedCallbackSet = true;
       if (_Logger.logging) {
-        _Logger.log(chalk.color.cornflowerblue(
-            'setupViewsOnMetricChangedCallbacks() called and BEING SET UP usePlatformDipatcherOnMetricsChanged=$_usePlatformDipatcherOnMetricsChanged'));
+        _Logger.log(
+            'setupViewsOnMetricChangedCallbacks() called and BEING SET UP usePlatformDipatcherOnMetricsChanged=$_usePlatformDipatcherOnMetricsChanged');
       }
       if (_usePlatformDipatcherOnMetricsChanged) {
         // Just use platformDispatcher instance
@@ -1799,7 +1798,7 @@ class CustomMouseCursor extends MouseCursor {
   /// to the Icon() flutter widget but creates a ui.Image instead.
   static ui.Image _createImageFromIconSync(IconData icon,
       {double size = 32,
-      Color color = Colors.black,
+      Color color = const Color(0xFF000000),
       double? iconFill,
       double? iconWeight,
       double? iconGrade,
@@ -1878,8 +1877,7 @@ class CustomMouseCursor extends MouseCursor {
 }
 
 class _CustomMouseCursorSession extends MouseCursorSession {
-  _CustomMouseCursorSession(CustomMouseCursor cursor, int device)
-      : super(cursor, device);
+  _CustomMouseCursorSession(CustomMouseCursor super.cursor, super.device);
 
   @override
   CustomMouseCursor get cursor => super.cursor as CustomMouseCursor;
