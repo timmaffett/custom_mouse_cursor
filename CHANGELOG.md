@@ -1,6 +1,13 @@
 
 # Changelog for custom_mouse_cursor package
 
+## 2.0.0 (unreleased)
+
+* **Breaking:** requires Flutter 3.50 and Dart 3.14.
+* **Breaking:** removed the `originStory` field, whose type was private.
+* No longer uses the deprecated `material.dart`, nor depends on `chalkdart`.
+* Added unit tests, continuous integration and a Linux runner for the example.
+
 ## 1.1.3
 
 * Update chalkdart version for pubspec.yaml
