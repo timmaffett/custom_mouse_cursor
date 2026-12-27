@@ -25,7 +25,8 @@ void main() {
       : const MethodChannel('custom_mouse_cursor');
   final suffix = Platform.isWindows ? '/windows' : '';
 
-  // The package always uses 1.0 on macOS.
+  // A current limitation: the package always uses 1.0 on macOS, so cursors are
+  // blurry on Retina screens.
   final devicePixelRatio = Platform.isMacOS
       ? 1.0
       : ui.PlatformDispatcher.instance.implicitView!.devicePixelRatio;
