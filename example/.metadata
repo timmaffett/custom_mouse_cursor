@@ -18,6 +18,9 @@ migration:
     - platform: web
       create_revision: 89caeebd10416db41333b5fddcb16b79fc47e9e9
       base_revision: 89caeebd10416db41333b5fddcb16b79fc47e9e9
+    - platform: linux
+      create_revision: fd84ba6db81a704a5cc59ea539c3ecc244c930b3
+      base_revision: fd84ba6db81a704a5cc59ea539c3ecc244c930b3
 
   # User provided section
 

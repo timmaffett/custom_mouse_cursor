@@ -1,13 +1,11 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:custom_mouse_cursor/custom_mouse_cursor.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:signature/signature.dart';
-import 'package:chalkdart/chalk.dart';
 
 class _Logger {
   static void log(String message) {
@@ -35,11 +33,7 @@ const illustrateManualHandlingOfDPRChangesForCursorsWithDidChangeMetricsCallback
 const includeHelloKitty8xExample = false;
 
 Future<void> initializeCursors() async {
-  _Logger.log(
-    chalk.brightRed(
-      'initializeCursors() Creating cursors from asset and from icon',
-    ),
-  );
+  _Logger.log('initializeCursors() Creating cursors from asset and from icon');
 
   CustomMouseCursor.useWebKitImageSet = true; // Optional flag to specify web platform to use `-webkit-image-set` command instead of `image-set` (defaults to true).
   //CustomMouseCursor.useOnlyImageSetCSS = true;   // Optional flag to specify web platform to use `image-set()` css commands only. (defaults to false).
@@ -138,6 +132,7 @@ Future<void> initializeCursors() async {
   // By looking at the color of the shadow you can tell which cursor image is being used.
   // Experiment with commenting out the following and see that the shadow changes to pink.
   const illustrateUseOfAddtionalImages = false;
+  // ignore: dead_code
   if (illustrateUseOfAddtionalImages) {
     await catUiImageCursor.addImage(
       catCursorUiImage2x,
@@ -164,9 +159,7 @@ void main() async {
       illustrateManualHandlingOfDPRChangesForCursorsWithDidChangeMetricsCallback) {
     CustomMouseCursor.noOnMetricsChangedHook = true;
     _Logger.log(
-      chalk.color.purple(
-        'Setting ourselves to handle DPR and preventing CustomMouseCursor from hooking onMetricsChanged() event handler',
-      ),
+      'Setting ourselves to handle DPR and preventing CustomMouseCursor from hooking onMetricsChanged() event handler',
     );
   }
   // following is for future flutter multiwindow support
@@ -182,7 +175,7 @@ void main() async {
 }
 
 class MyApp extends StatefulWidget {
-  const MyApp({Key? key}) : super(key: key);
+  const MyApp({super.key});
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -205,9 +198,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   @override
   void didChangeMetrics() {
     _Logger.log(
-      chalk.brightYellow(
-        'WIDGETS didChangeMetrics() callback called!!!!   illustrateManualHandlingOfDevicePixelRatioChangesForCustomCursorsWithDidChangeMetricsCallback=$illustrateManualHandlingOfDPRChangesForCursorsWithDidChangeMetricsCallback',
-      ),
+      'WIDGETS didChangeMetrics() callback called!!!!   illustrateManualHandlingOfDevicePixelRatioChangesForCustomCursorsWithDidChangeMetricsCallback=$illustrateManualHandlingOfDPRChangesForCursorsWithDidChangeMetricsCallback',
     );
     if (illustrateManualHandlingOfDPRChangesForCursorsWithDidChangeMetricsCallback) {
       setState(() {
@@ -227,15 +218,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
             .implicitView!
             .devicePixelRatio;
         _Logger.log(
-          chalk.yellow(
-            '  setState() in didChangeMetrics() Window size is $_lastSize  prevDPR=$prevDPR  new DevicePixelRatio=$_lastDevicePixelRatio',
-          ),
+          '  setState() in didChangeMetrics() Window size is $_lastSize  prevDPR=$prevDPR  new DevicePixelRatio=$_lastDevicePixelRatio',
         );
-        _Logger.log(
-          chalk.color.orange(
-            '    calling ensurePointersMatchDevicePixelRatio(context)',
-          ),
-        );
+        _Logger.log('    calling ensurePointersMatchDevicePixelRatio(context)');
 
         CustomMouseCursor.ensurePointersMatchDevicePixelRatio(context);
       });
@@ -246,9 +231,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _Logger.log(
-      chalk.yellow(
-        'WIDGETS didChangeDependencies() callback called - illustrateManualHandlingOfDevicePixelRatioChangesForCustomCursors=$illustrateManualHandlingOfDPRChangesForCursorsWithDidChangeDependencies!!!!',
-      ),
+      'WIDGETS didChangeDependencies() callback called - illustrateManualHandlingOfDevicePixelRatioChangesForCustomCursors=$illustrateManualHandlingOfDPRChangesForCursorsWithDidChangeDependencies!!!!',
     );
 
     // illustrate completely optional manual handling of DPR changes for CustomMouseCursor.
@@ -266,15 +249,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           .implicitView!
           .devicePixelRatio;
       _Logger.log(
-        chalk.yellow(
-          '  didChangeDependencies() Window size is $_lastSize   prevDPR=$prevDPR  new DevicePixelRatio=$_lastDevicePixelRatio',
-        ),
+        '  didChangeDependencies() Window size is $_lastSize   prevDPR=$prevDPR  new DevicePixelRatio=$_lastDevicePixelRatio',
       );
-      _Logger.log(
-        chalk.color.orange(
-          '    calling ensurePointersMatchDevicePixelRatio(context)',
-        ),
-      );
+      _Logger.log('    calling ensurePointersMatchDevicePixelRatio(context)');
       CustomMouseCursor.ensurePointersMatchDevicePixelRatio(context);
     }
   }
@@ -289,7 +266,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
   @override
   void initState() {
-    _Logger.log(chalk.brightRed('MyApp initState() called'));
+    _Logger.log('MyApp initState() called');
     super.initState();
 
     /* deprecated way
@@ -305,9 +282,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         .devicePixelRatio;
 
     _Logger.log(
-      chalk.red(
-        'Window size is $_lastSize    _lastDevicePixelRatio=$_lastDevicePixelRatio',
-      ),
+      'Window size is $_lastSize    _lastDevicePixelRatio=$_lastDevicePixelRatio',
     );
 
     // included only to verify that CustomMouseCursor does not interfere with this.
@@ -542,8 +517,8 @@ class CursorTesterSelectorRegion extends StatelessWidget {
                     padding: const EdgeInsets.all(7),
                     child: Text(
                       details!,
-                      style: //TextStyle(fontSize: 16, backgroundColor: Colors.grey),
-                      GoogleFonts.jetBrainsMono(
+                      style: const TextStyle(
+                        fontFamily: 'monospace',
                         fontSize: 12,
                         backgroundColor: Colors.grey,
                       ),
