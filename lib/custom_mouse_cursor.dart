@@ -6,10 +6,10 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui';
 import 'dart:ui' as ui;
+
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
-import 'package:chalkdart/chalk.dart';
 
 class _Logger {
   static const logging = false; // set to false for release
@@ -60,15 +60,15 @@ class CustomMouseCursor extends MouseCursor {
   /// The origin story for this cursor, whether it was created from an exact asset,
   /// a DPI aware AssetImage, an icon or an image.  This is used to decide how to
   /// RE-create the cursor when the DPI/DevicePixelRatio changes.
-  /// If [originStory]==[_CustomMouseCursorCreationType.asset] then [_assetBundleImageProvider]
+  /// If [_originStory]==[_CustomMouseCursorCreationType.asset] then [_assetBundleImageProvider]
   /// contains the [AssetImage] used in its creation (and used for updating on DevicePixelRatio changes).
-  /// If [originStory]==[_CustomMouseCursorCreationType.exactasset] then [_assetBundleImageProvider]
+  /// If [_originStory]==[_CustomMouseCursorCreationType.exactasset] then [_assetBundleImageProvider]
   /// contains the [ExactAssetImage] used in its creation (and used for updating on DevicePixelRatio changes).
-  /// If [originStory]==[_CustomMouseCursorCreationType.icon] then [_iconCreationInfo] will hold
+  /// If [_originStory]==[_CustomMouseCursorCreationType.icon] then [_iconCreationInfo] will hold
   /// information on how to regenerate the icon cursor on DevicePixelRatio changes.
-  /// If [originStory]==[_CustomMouseCursorCreationType.image] then there will be
+  /// If [_originStory]==[_CustomMouseCursorCreationType.image] then there will be
   /// no automatic handling of the cursore for DevicePixelRatio changes.
-  final _CustomMouseCursorCreationType originStory;
+  final _CustomMouseCursorCreationType _originStory;
 
   /// When the DevicePixelRatio is different or changes from this size
   /// the the pointer will be scaled accordingly when
@@ -101,9 +101,9 @@ class CustomMouseCursor extends MouseCursor {
   /// that was last encountered.
   double currentCursorDevicePixelRatio;
 
-  /// If [originStory]==[_CustomMouseCursorCreationType.asset] then this contains the
+  /// If [_originStory]==[_CustomMouseCursorCreationType.asset] then this contains the
   /// [AssetImage] used in its created (and used for updating on DevicePixelRatio changes).
-  /// If [originStory]==[_CustomMouseCursorCreationType.exactasset] then this contains the
+  /// If [_originStory]==[_CustomMouseCursorCreationType.exactasset] then this contains the
   /// [ExactAssetImage] used in its created (and used for updating on DevicePixelRatio changes).
   AssetBundleImageProvider? _assetBundleImageProvider;
 
@@ -122,13 +122,13 @@ class CustomMouseCursor extends MouseCursor {
       {};
 
   CustomMouseCursor._(
-      this._key,
-      this.originStory,
-      this.nativeDevicePixelRatio,
-      this.hotXAtNativeDevicePixelRatio,
-      this.hotYAtNativeDevicePixelRatio,
-      this.currentCursorDevicePixelRatio)
-      : assert(_key != "");
+    this._key,
+    this._originStory,
+    this.nativeDevicePixelRatio,
+    this.hotXAtNativeDevicePixelRatio,
+    this.hotYAtNativeDevicePixelRatio,
+    this.currentCursorDevicePixelRatio,
+  ) : assert(_key != "");
 
   /// Creates a cursor with the image obtained from an exact asset
   /// bundle. The key for the image is given by the [assetName] argument.
@@ -215,14 +215,16 @@ class CustomMouseCursor extends MouseCursor {
     /// [package] argument as above.
     String? package,
   }) async {
-    return asset(assetName,
-        hotX: hotX,
-        hotY: hotY,
-        nativeDevicePixelRatio: nativeDevicePixelRatio,
-        existingCursorToUpdate: existingCursorToUpdate,
-        context: context,
-        bundle: bundle,
-        useExactAssetImage: true);
+    return asset(
+      assetName,
+      hotX: hotX,
+      hotY: hotY,
+      nativeDevicePixelRatio: nativeDevicePixelRatio,
+      existingCursorToUpdate: existingCursorToUpdate,
+      context: context,
+      bundle: bundle,
+      useExactAssetImage: true,
+    );
   }
 
   /// Creates a cursor with the image obtained from an asset
@@ -347,8 +349,9 @@ class CustomMouseCursor extends MouseCursor {
   }) async {
     double exactAssetDevicePixelRatio = nativeDevicePixelRatio;
     if (_Logger.logging) {
-      _Logger.log(chalk.green(
-          '\n\n${useExactAssetImage ? 'EXACT' : ''}Asset() assetName=$assetName useExactAssetImage=$useExactAssetImage nativeDevicePixelRatio=$nativeDevicePixelRatio existingCursorToUpdate=$existingCursorToUpdate'));
+      _Logger.log(
+        '\n\n${useExactAssetImage ? 'EXACT' : ''}Asset() assetName=$assetName useExactAssetImage=$useExactAssetImage nativeDevicePixelRatio=$nativeDevicePixelRatio existingCursorToUpdate=$existingCursorToUpdate',
+      );
     }
     // If we have a ImageConfiguration object already from didChangeDependencies() being called
     // use that to use AssetImage to do a DPI aware loading of the pointer
@@ -364,13 +367,16 @@ class CustomMouseCursor extends MouseCursor {
       assetBundleImageProvider = useExactAssetImage
           ? ExactAssetImage(assetName, bundle: bundle, package: package)
           : AssetImage(assetName, bundle: bundle, package: package);
-      assetAwareKey =
-          await assetBundleImageProvider.obtainKey(_lastImageConfiguration!);
+      assetAwareKey = await assetBundleImageProvider.obtainKey(
+        _lastImageConfiguration!,
+      );
       if (_Logger.logging) {
         _Logger.log(
-            '  _lastImageConfiguration returned DPR of ${_lastImageConfiguration!.devicePixelRatio} for system');
+          '  _lastImageConfiguration returned DPR of ${_lastImageConfiguration!.devicePixelRatio} for system',
+        );
         _Logger.log(
-            '  assetAwareKey was obtainKey`ed() to be ${assetAwareKey.name} scale=${assetAwareKey.scale}');
+          '  assetAwareKey was obtainKey`ed() to be ${assetAwareKey.name} scale=${assetAwareKey.scale}',
+        );
       }
       if (nativeDevicePixelRatio != 1.0 && assetAwareKey.scale == 1.0) {
         // WE were told that the 1.0 is actually [nativeDevicePixelRatio] SO USE THAT
@@ -379,11 +385,14 @@ class CustomMouseCursor extends MouseCursor {
             _lastImageConfiguration!.devicePixelRatio! / nativeDevicePixelRatio;
         if (_Logger.logging) {
           _Logger.log(
-              '  ASSETAWAREKEY SCALE==1.0 SPECIAL CASE  nativeDevicePixelRatio=$nativeDevicePixelRatio  exactAssetDevicePixelRatio=$exactAssetDevicePixelRatio');
+            '  ASSETAWAREKEY SCALE==1.0 SPECIAL CASE  nativeDevicePixelRatio=$nativeDevicePixelRatio  exactAssetDevicePixelRatio=$exactAssetDevicePixelRatio',
+          );
           _Logger.log(
-              '  $nativeDevicePixelRatio was PASSED for native - but then _lastImageConfiguration!.devicePixelRatio=${_lastImageConfiguration!.devicePixelRatio} and assetAwareKey.scale=${assetAwareKey.scale}');
+            '  $nativeDevicePixelRatio was PASSED for native - but then _lastImageConfiguration!.devicePixelRatio=${_lastImageConfiguration!.devicePixelRatio} and assetAwareKey.scale=${assetAwareKey.scale}',
+          );
           _Logger.log(
-              '  made  rescaleRatioRequiredForImage=$rescaleRatioRequiredForImage');
+            '  made  rescaleRatioRequiredForImage=$rescaleRatioRequiredForImage',
+          );
         }
       } else {
         // At this point it has chosen *SOME* scale of image to use - this MIGHT NOT BE the devicePixelRatio exactly,
@@ -394,13 +403,15 @@ class CustomMouseCursor extends MouseCursor {
 
       if (_Logger.logging) {
         _Logger.log(
-            '  Using lastImageConfiguration got rescaleRatioRequiredForImage=$rescaleRatioRequiredForImage  name=${assetAwareKey.name} scale=${assetAwareKey.scale}');
+          '  Using lastImageConfiguration got rescaleRatioRequiredForImage=$rescaleRatioRequiredForImage  name=${assetAwareKey.name} scale=${assetAwareKey.scale}',
+        );
       }
       if (nativeDevicePixelRatio !=
           _lastImageConfiguration!.devicePixelRatio!) {
         if (_Logger.logging) {
           _Logger.log(
-              '  CHANGING NATIVE PIXEL RATIO (OLD DPR=$nativeDevicePixelRatio hotX=$hotX hotY=$hotY)');
+            '  CHANGING NATIVE PIXEL RATIO (OLD DPR=$nativeDevicePixelRatio hotX=$hotX hotY=$hotY)',
+          );
         }
         double adjustHotsToNativeDPRChange =
             _lastImageConfiguration!.devicePixelRatio! / nativeDevicePixelRatio;
@@ -412,7 +423,8 @@ class CustomMouseCursor extends MouseCursor {
         }
         if (_Logger.logging) {
           _Logger.log(
-              '  UPDATED values DPR nativeDevicePixelRatio=$nativeDevicePixelRatio hotX=$hotX hotY=$hotY   exactAssetDevicePixelRatio=$exactAssetDevicePixelRatio');
+            '  UPDATED values DPR nativeDevicePixelRatio=$nativeDevicePixelRatio hotX=$hotX hotY=$hotY   exactAssetDevicePixelRatio=$exactAssetDevicePixelRatio',
+          );
         }
       }
       //
@@ -435,27 +447,34 @@ class CustomMouseCursor extends MouseCursor {
     final rawUint8 = rawAssetImageBytes.buffer.asUint8List();
 
     final uiImage = await _createUIImageFromPNGUint8ListBufferAndPossiblyScale(
-        rawUint8,
-        rescaleRatioRequiredForImage: rescaleRatioRequiredForImage);
+      rawUint8,
+      rescaleRatioRequiredForImage: rescaleRatioRequiredForImage,
+    );
 
     if (_Logger.logging)
       _Logger.log(
-          '  Loaded Asset image width=${uiImage.width} height=${uiImage.height}');
+        '  Loaded Asset image width=${uiImage.width} height=${uiImage.height}',
+      );
 
     final cursor = await _commonCursorImageInstaller(
-        uiImage, hotX, hotY, nativeDevicePixelRatio,
-        key: assetName,
-        originStory: useExactAssetImage
-            ? _CustomMouseCursorCreationType.exactasset
-            : _CustomMouseCursorCreationType.asset,
-        existingCursorToUpdate: existingCursorToUpdate);
+      uiImage,
+      hotX,
+      hotY,
+      nativeDevicePixelRatio,
+      key: assetName,
+      originStory: useExactAssetImage
+          ? _CustomMouseCursorCreationType.exactasset
+          : _CustomMouseCursorCreationType.asset,
+      existingCursorToUpdate: existingCursorToUpdate,
+    );
 
     cursor._assetBundleImageProvider = assetBundleImageProvider;
     cursor._exactAssetDevicePixelRatio = exactAssetDevicePixelRatio;
 
     if (_Logger.logging) {
       _Logger.log(
-          '  ALMOST DONE ABOUT TO CHECK _createDevicePixelRatio1xVersion IS WEB=$kIsWeb  _useURLDataURICursorCSS=$_useURLDataURICursorCSS  nativeDevicePixelRatio=$nativeDevicePixelRatio');
+        '  ALMOST DONE ABOUT TO CHECK _createDevicePixelRatio1xVersion IS WEB=$kIsWeb  _useURLDataURICursorCSS=$_useURLDataURICursorCSS  nativeDevicePixelRatio=$nativeDevicePixelRatio',
+      );
     }
     if (kIsWeb && _useURLDataURICursorCSS && nativeDevicePixelRatio != 1.0) {
       // For web platform when using legacy URL datauri css cursors we need to always include
@@ -473,32 +492,38 @@ class CustomMouseCursor extends MouseCursor {
   /// necessary.
   Future<void> _updateAssetToNewDpi(double newDevicePixelRatio) async {
     assert(
-        originStory == _CustomMouseCursorCreationType.asset ||
-            originStory == _CustomMouseCursorCreationType.exactasset,
-        '_updateAssetToNewDpi() called on non asset cursor ($originStory key=$key)');
+      _originStory == _CustomMouseCursorCreationType.asset ||
+          _originStory == _CustomMouseCursorCreationType.exactasset,
+      '_updateAssetToNewDpi() called on non asset cursor ($_originStory key=$key)',
+    );
     assert(_assetBundleImageProvider != null);
 
     if (_Logger.logging) {
-      _Logger.log(chalk.brightGreen(
-          'ENTERING _updateAssetToNewDpi( newDevicePixelRatio=$newDevicePixelRatio )   nativeDevicePixelRatio=$nativeDevicePixelRatio _exactAssetDevicePixelRatio=$_exactAssetDevicePixelRatio'));
+      _Logger.log(
+        'ENTERING _updateAssetToNewDpi( newDevicePixelRatio=$newDevicePixelRatio )   nativeDevicePixelRatio=$nativeDevicePixelRatio _exactAssetDevicePixelRatio=$_exactAssetDevicePixelRatio',
+      );
     }
     bool useExactAssetImage =
-        (originStory == _CustomMouseCursorCreationType.exactasset);
+        (_originStory == _CustomMouseCursorCreationType.exactasset);
 
     late final double rescaleRatioRequiredForImage;
     // call and get an ImageConfiguration if we don't have one yet
     final forcedImageConfig =
         _createLocalImageConfigurationWithOrWithoutContext(
-            forceDevicePixelRatio: newDevicePixelRatio);
+          forceDevicePixelRatio: newDevicePixelRatio,
+        );
 
-    final assetAwareKey =
-        await _assetBundleImageProvider!.obtainKey(forcedImageConfig);
+    final assetAwareKey = await _assetBundleImageProvider!.obtainKey(
+      forcedImageConfig,
+    );
 
     if (_Logger.logging) {
       _Logger.log(
-          '  forcedImageConfig returned DPR of ${forcedImageConfig.devicePixelRatio} for system');
+        '  forcedImageConfig returned DPR of ${forcedImageConfig.devicePixelRatio} for system',
+      );
       _Logger.log(
-          '  assetAwareKey was obtainKey`ed() to be ${assetAwareKey.name} scale=${assetAwareKey.scale}');
+        '  assetAwareKey was obtainKey`ed() to be ${assetAwareKey.name} scale=${assetAwareKey.scale}',
+      );
     }
     if (useExactAssetImage &&
         _exactAssetDevicePixelRatio != 1.0 &&
@@ -510,11 +535,14 @@ class CustomMouseCursor extends MouseCursor {
           newDevicePixelRatio / _exactAssetDevicePixelRatio!;
       if (_Logger.logging) {
         _Logger.log(
-            '  ASSETAWAREKEY SCALE==1.0 SPECIAL CASE  _exactAssetDevicePixelRatio=$_exactAssetDevicePixelRatio');
+          '  ASSETAWAREKEY SCALE==1.0 SPECIAL CASE  _exactAssetDevicePixelRatio=$_exactAssetDevicePixelRatio',
+        );
         _Logger.log(
-            '  newDevicePixelRatio=$newDevicePixelRatio (orginally we were told nativeDevicePixelRatio=$nativeDevicePixelRatio) was PASSED for native - but then newDevicePixelRatio=$newDevicePixelRatio and assetAwareKey.scale=${assetAwareKey.scale}');
+          '  newDevicePixelRatio=$newDevicePixelRatio (orginally we were told nativeDevicePixelRatio=$nativeDevicePixelRatio) was PASSED for native - but then newDevicePixelRatio=$newDevicePixelRatio and assetAwareKey.scale=${assetAwareKey.scale}',
+        );
         _Logger.log(
-            '  made  rescaleRatioRequiredForImage=$rescaleRatioRequiredForImage');
+          '  made  rescaleRatioRequiredForImage=$rescaleRatioRequiredForImage',
+        );
       }
     } else {
       // At this point it has chosen *SOME* scale of image to use - this MIGHT NOT BE the devicePixelRatio exactly,
@@ -531,25 +559,35 @@ class CustomMouseCursor extends MouseCursor {
 
     if (_Logger.logging) {
       _Logger.log(
-          '  _updateAssetToNewDpi() updating by LOADING asset ${assetAwareKey.name} scale=${assetAwareKey.scale} rescaleRatioRequiredForImage=$rescaleRatioRequiredForImage adjusted adjustHotSpotRatio=$adjustHotSpotRatio hotX=$hotX hotY=$hotY');
+        '  _updateAssetToNewDpi() updating by LOADING asset ${assetAwareKey.name} scale=${assetAwareKey.scale} rescaleRatioRequiredForImage=$rescaleRatioRequiredForImage adjusted adjustHotSpotRatio=$adjustHotSpotRatio hotX=$hotX hotY=$hotY',
+      );
     }
     final rawAssetImageBytes = await rootBundle.load(assetAwareKey.name);
 
     final rawUint8 = rawAssetImageBytes.buffer.asUint8List();
 
     final uiImage = await _createUIImageFromPNGUint8ListBufferAndPossiblyScale(
-        rawUint8,
-        rescaleRatioRequiredForImage: rescaleRatioRequiredForImage);
+      rawUint8,
+      rescaleRatioRequiredForImage: rescaleRatioRequiredForImage,
+    );
 
     if (_Logger.logging) {
       _Logger.log(
-          '  _updateAssetToNewDpi() UPDATE Asset loaded image width=${uiImage.width} height=${uiImage.height}');
+        '  _updateAssetToNewDpi() UPDATE Asset loaded image width=${uiImage.width} height=${uiImage.height}',
+      );
       _Logger.log(
-          '  calling image() with EXISTING ASSET CURSOR newDevicePixelRatio=$newDevicePixelRatio');
+        '  calling image() with EXISTING ASSET CURSOR newDevicePixelRatio=$newDevicePixelRatio',
+      );
     }
     await _commonCursorImageInstaller(
-        uiImage, hotX.round(), hotY.round(), newDevicePixelRatio,
-        key: key, originStory: originStory, existingCursorToUpdate: this);
+      uiImage,
+      hotX.round(),
+      hotY.round(),
+      newDevicePixelRatio,
+      key: key,
+      originStory: _originStory,
+      existingCursorToUpdate: this,
+    );
   }
 
   /// Creates a custom mouse cursor with a glyph from a font described in
@@ -568,7 +606,8 @@ class CustomMouseCursor extends MouseCursor {
     ///
     /// The icon can be null, in which case the widget will render as an empty
     /// space of the specified [size].
-    final IconData icon, {
+    IconData icon, {
+
     /// The size of the cursor to create in logical pixels.
     /// A size X size square cursor will be created.
     ///
@@ -597,7 +636,7 @@ class CustomMouseCursor extends MouseCursor {
     ///  * [weight], for controlling stroke weight.
     ///  * [grade], for controlling stroke weight in a more granular way.
     ///  * [opticalSize], for controlling optical size.
-    final double? fill,
+    double? fill,
 
     /// The stroke weight for drawing the icon.
     ///
@@ -612,7 +651,7 @@ class CustomMouseCursor extends MouseCursor {
     ///  * [grade], for controlling stroke weight in a more granular way.
     ///  * [opticalSize], for controlling optical size.
     ///  * https://fonts.google.com/knowledge/glossary/weight_axis
-    final double? weight,
+    double? weight,
 
     /// The grade (granular stroke weight) for drawing the icon.
     ///
@@ -635,7 +674,7 @@ class CustomMouseCursor extends MouseCursor {
     ///  * [weight], for controlling stroke weight in a less granular way.
     ///  * [opticalSize], for controlling optical size.
     ///  * https://fonts.google.com/knowledge/glossary/grade_axis
-    final double? grade,
+    double? grade,
 
     /// The optical size for drawing the icon.
     ///
@@ -654,14 +693,14 @@ class CustomMouseCursor extends MouseCursor {
     ///  * [weight], for controlling stroke weight.
     ///  * [grade], for controlling stroke weight in a more granular way.
     ///  * https://fonts.google.com/knowledge/glossary/optical_size_axis
-    final double? opticalSize,
+    double? opticalSize,
 
     /// The color to use when drawing the icon.
     ///
     /// Defaults to the [Colors.black].
     ///
     ///
-    final Color color = Colors.black,
+    Color color = const Color(0xFF000000),
 
     /// A list of [Shadow]s that will be painted underneath the icon.
     ///
@@ -672,7 +711,7 @@ class CustomMouseCursor extends MouseCursor {
     /// equivalent as order produces differing transparency.
     ///
     /// Defaults to undefined.
-    final List<Shadow>? shadows,
+    List<Shadow>? shadows,
 
     /// An existing cursor that should be updated instead of creating a new cursor.
     /// This is used on DevicePixelRatio changes to update the cursors backing
@@ -685,23 +724,24 @@ class CustomMouseCursor extends MouseCursor {
 
     _CustomMouseCursorFromIconOriginInfo iconCreationInfo =
         _CustomMouseCursorFromIconOriginInfo(
-      icon: icon,
-      sizeInLogicalPixels: size,
-      hotXInLogicalPixels: hotX,
-      hotYInLogicalPixels: hotY,
-      fill: fill,
-      weight: weight,
-      opticalSize: opticalSize,
-      grade: grade,
-      color: color,
-      shadows: shadows,
-    );
+          icon: icon,
+          sizeInLogicalPixels: size,
+          hotXInLogicalPixels: hotX,
+          hotYInLogicalPixels: hotY,
+          fill: fill,
+          weight: weight,
+          opticalSize: opticalSize,
+          grade: grade,
+          color: color,
+          shadows: shadows,
+        );
     double currentDevicePixelRatio =
         _getCurrentDevicePixelRatioFromLastConfigOrWindow();
     if (currentDevicePixelRatio != 1.0) {
       if (_Logger.logging) {
-        _Logger.log(chalk.color.pink(
-            '\n \n  \n   \nEntering ICON creation currentDevicePixelRatio=$currentDevicePixelRatio'));
+        _Logger.log(
+          '\n \n  \n   \nEntering ICON creation currentDevicePixelRatio=$currentDevicePixelRatio',
+        );
         _Logger.log('  Must adjust size=$size   hotX=$hotX   hotY=$hotY ');
       }
       double adjustRatio = currentDevicePixelRatio / 1.0;
@@ -713,25 +753,32 @@ class CustomMouseCursor extends MouseCursor {
       }
     }
 
-    ui.Image iconImage = _createImageFromIconSync(icon,
-        size: size,
-        color: color,
-        iconFill: fill,
-        iconWeight: weight,
-        iconGrade: grade,
-        iconOpticalSize: opticalSize,
-        shadows: shadows);
+    ui.Image iconImage = _createImageFromIconSync(
+      icon,
+      size: size,
+      color: color,
+      iconFill: fill,
+      iconWeight: weight,
+      iconGrade: grade,
+      iconOpticalSize: opticalSize,
+      shadows: shadows,
+    );
 
-    final cursor = await _commonCursorImageInstaller(iconImage, hotX, hotY,
-        currentDevicePixelRatio /* WE MADE image/hotX/hotY match currentDevicePixelRatio!*/,
-        originStory: _CustomMouseCursorCreationType.icon,
-        existingCursorToUpdate: existingCursorToUpdate);
+    final cursor = await _commonCursorImageInstaller(
+      iconImage,
+      hotX,
+      hotY,
+      currentDevicePixelRatio /* WE MADE image/hotX/hotY match currentDevicePixelRatio!*/,
+      originStory: _CustomMouseCursorCreationType.icon,
+      existingCursorToUpdate: existingCursorToUpdate,
+    );
 
     cursor._iconCreationInfo = iconCreationInfo;
 
     if (_Logger.logging) {
       _Logger.log(
-          '  About to check for NEED TO CREATE 1x for web - IS WEB=$kIsWeb  _useURLDataURICursorCSS=$_useURLDataURICursorCSS  currentDevicePixelRatio=$currentDevicePixelRatio');
+        '  About to check for NEED TO CREATE 1x for web - IS WEB=$kIsWeb  _useURLDataURICursorCSS=$_useURLDataURICursorCSS  currentDevicePixelRatio=$currentDevicePixelRatio',
+      );
     }
     if (kIsWeb && _useURLDataURICursorCSS && currentDevicePixelRatio != 1.0) {
       // For web platform when using legacy URL datauri css cursors we need to always include
@@ -744,37 +791,47 @@ class CustomMouseCursor extends MouseCursor {
 
   /// Internal handler for updating custom icon cursors in response to changes to the system's devicePixelRatio.
   Future<void> _updateIconToNewDpi(double newDevicePixelRatio) async {
-    assert(originStory == _CustomMouseCursorCreationType.icon,
-        '_updateIconToNewDpi() called on non icon cursor');
+    assert(
+      _originStory == _CustomMouseCursorCreationType.icon,
+      '_updateIconToNewDpi() called on non icon cursor',
+    );
 
     if (_iconCreationInfo != null) {
       double scaleRatio = newDevicePixelRatio;
       double newSize = _iconCreationInfo!.sizeInLogicalPixels * scaleRatio;
-      int newHotX =
-          (_iconCreationInfo!.hotXInLogicalPixels * scaleRatio).round();
-      int newHotY =
-          (_iconCreationInfo!.hotYInLogicalPixels * scaleRatio).round();
+      int newHotX = (_iconCreationInfo!.hotXInLogicalPixels * scaleRatio)
+          .round();
+      int newHotY = (_iconCreationInfo!.hotYInLogicalPixels * scaleRatio)
+          .round();
 
       if (_Logger.logging) {
-        _Logger.log(chalk.cyan(
-            '  updateIconToNewDpi() making icon at newSize=$newSize   (scaleRatio=$scaleRatio)'));
+        _Logger.log(
+          '  updateIconToNewDpi() making icon at newSize=$newSize   (scaleRatio=$scaleRatio)',
+        );
       }
-      ui.Image iconImage = _createImageFromIconSync(_iconCreationInfo!.icon,
-          size: newSize,
-          color: _iconCreationInfo!.color,
-          iconFill: _iconCreationInfo!.fill,
-          iconWeight: _iconCreationInfo!.weight,
-          iconGrade: _iconCreationInfo!.grade,
-          iconOpticalSize: _iconCreationInfo!.opticalSize,
-          shadows: _iconCreationInfo!.shadows);
+      ui.Image iconImage = _createImageFromIconSync(
+        _iconCreationInfo!.icon,
+        size: newSize,
+        color: _iconCreationInfo!.color,
+        iconFill: _iconCreationInfo!.fill,
+        iconWeight: _iconCreationInfo!.weight,
+        iconGrade: _iconCreationInfo!.grade,
+        iconOpticalSize: _iconCreationInfo!.opticalSize,
+        shadows: _iconCreationInfo!.shadows,
+      );
       if (_Logger.logging) {
         _Logger.log(
-            '  CALLING image with EXISTING ICON IMAGE TO UPDATE WITH NEW icon Image newDevicePixelRatio=$newDevicePixelRatio');
+          '  CALLING image with EXISTING ICON IMAGE TO UPDATE WITH NEW icon Image newDevicePixelRatio=$newDevicePixelRatio',
+        );
       }
       _commonCursorImageInstaller(
-          iconImage, newHotX, newHotY, newDevicePixelRatio,
-          originStory: _CustomMouseCursorCreationType.icon,
-          existingCursorToUpdate: this);
+        iconImage,
+        newHotX,
+        newHotY,
+        newDevicePixelRatio,
+        originStory: _CustomMouseCursorCreationType.icon,
+        existingCursorToUpdate: this,
+      );
     }
   }
 
@@ -798,15 +855,21 @@ class CustomMouseCursor extends MouseCursor {
     String? key,
   }) async {
     if (_Logger.logging) {
-      _Logger.log(chalk.color.teal(
-          'image() - creating custom cursor from ${thisImagesDevicePixelRatio}x image'));
+      _Logger.log(
+        'image() - creating custom cursor from ${thisImagesDevicePixelRatio}x image',
+      );
     }
     final cursor = await _commonCursorImageInstaller(
-        uiImage, hotX, hotY, thisImagesDevicePixelRatio);
+      uiImage,
+      hotX,
+      hotY,
+      thisImagesDevicePixelRatio,
+    );
 
     if (_Logger.logging) {
       _Logger.log(
-          '  About to check for NEED TO CREATE 1x for web - IS WEB=$kIsWeb  _useURLDataURICursorCSS=$_useURLDataURICursorCSS  thisImagesDevicePixelRatio=$thisImagesDevicePixelRatio');
+        '  About to check for NEED TO CREATE 1x for web - IS WEB=$kIsWeb  _useURLDataURICursorCSS=$_useURLDataURICursorCSS  thisImagesDevicePixelRatio=$thisImagesDevicePixelRatio',
+      );
     }
     if (kIsWeb &&
         _useURLDataURICursorCSS &&
@@ -829,19 +892,20 @@ class CustomMouseCursor extends MouseCursor {
     ui.Image uiImage, {
     double thisImagesDevicePixelRatio = 1.0,
   }) async {
-    if (originStory != _CustomMouseCursorCreationType.image) {
-      throw ('addImage() called on CustomMouseCursor that was not created via image() ($originStory)');
+    if (_originStory != _CustomMouseCursorCreationType.image) {
+      throw ('addImage() called on CustomMouseCursor that was not created via image() ($_originStory)');
     }
     if (_Logger.logging) {
-      _Logger.log(chalk.color.lime(
-          'addImage() - adding ${thisImagesDevicePixelRatio}x image to custom cursor'));
+      _Logger.log(
+        'addImage() - adding ${thisImagesDevicePixelRatio}x image to custom cursor',
+      );
     }
     double rescaleRatioRequiredForImage =
         thisImagesDevicePixelRatio / nativeDevicePixelRatio;
-    int hotX =
-        (hotXAtNativeDevicePixelRatio * rescaleRatioRequiredForImage).round();
-    int hotY =
-        (hotYAtNativeDevicePixelRatio * rescaleRatioRequiredForImage).round();
+    int hotX = (hotXAtNativeDevicePixelRatio * rescaleRatioRequiredForImage)
+        .round();
+    int hotY = (hotYAtNativeDevicePixelRatio * rescaleRatioRequiredForImage)
+        .round();
 
     int width = uiImage.width;
     int height = uiImage.height;
@@ -852,25 +916,45 @@ class CustomMouseCursor extends MouseCursor {
     if (!kIsWeb) {
       _dprBitmapCache[thisImagesDevicePixelRatio] =
           _CustomMouseCursorDPRBitmapCache(
-              imageBuffer, null, width, height, hotX, hotY);
+            imageBuffer,
+            null,
+            width,
+            height,
+            hotX,
+            hotY,
+          );
     } else {
       // for the web we update this cursor's key with the new cursor definition that will now INCLUDE this
       // image definition as well.
-      final base64ImageDataUri =
-          _createDataURIForImage(imageBuffer, thisImagesDevicePixelRatio);
+      final base64ImageDataUri = _createDataURIForImage(
+        imageBuffer,
+        thisImagesDevicePixelRatio,
+      );
       // for the web the registeredKey *IS* the css cursor data-uri defining this cursor
       key = _createCursorCSSDefinition(
-          base64ImageDataUri, hotX, hotY, thisImagesDevicePixelRatio, null);
+        base64ImageDataUri,
+        hotX,
+        hotY,
+        thisImagesDevicePixelRatio,
+        null,
+      );
 
       // Cache the base64ImageDataURI for possible later rebuilds of the cursor defintion with even more additional
       // images.
       _dprBitmapCache[thisImagesDevicePixelRatio] =
           _CustomMouseCursorDPRBitmapCache(
-              imageBuffer, base64ImageDataUri, width, height, hotX, hotY);
+            imageBuffer,
+            base64ImageDataUri,
+            width,
+            height,
+            hotX,
+            hotY,
+          );
     }
     if (_Logger.logging) {
       _Logger.log(
-          '  addImage() SCALED hotspot by dpr/$nativeDevicePixelRatio => adjustHotSpotRatio=$rescaleRatioRequiredForImage  (changed to hotX=$hotX hotY=$hotY)');
+        '  addImage() SCALED hotspot by dpr/$nativeDevicePixelRatio => adjustHotSpotRatio=$rescaleRatioRequiredForImage  (changed to hotX=$hotX hotY=$hotY)',
+      );
     }
   }
 
@@ -878,15 +962,16 @@ class CustomMouseCursor extends MouseCursor {
   /// other DevicePixelRatios.
   /// This can also replace existing dpr images previously set for this cursor.
   Future<void> finalizeImages() async {
-    if (originStory != _CustomMouseCursorCreationType.image) {
-      throw ('finalizeImages() called on CustomMouseCursor that was not created via image() ($originStory)');
+    if (_originStory != _CustomMouseCursorCreationType.image) {
+      throw ('finalizeImages() called on CustomMouseCursor that was not created via image() ($_originStory)');
     }
     double currentDevicePixelRatio =
         _getCurrentDevicePixelRatioFromLastConfigOrWindow();
     if (currentCursorDevicePixelRatio != currentDevicePixelRatio) {
       if (_Logger.logging) {
         _Logger.log(
-            '  finalizeImages() Creating image icon version for current DPR of $currentDevicePixelRatio');
+          '  finalizeImages() Creating image icon version for current DPR of $currentDevicePixelRatio',
+        );
       }
       await _updateImageToNewDpi(currentDevicePixelRatio);
     }
@@ -894,12 +979,15 @@ class CustomMouseCursor extends MouseCursor {
 
   /// Internal handler for updating custom image cursors in response to changes to the system's devicePixelRatio.
   Future<void> _updateImageToNewDpi(double newDevicePixelRatio) async {
-    assert(originStory == _CustomMouseCursorCreationType.image,
-        '_updateImageToNewDpi() called on non image cursor ($originStory key=$key)');
+    assert(
+      _originStory == _CustomMouseCursorCreationType.image,
+      '_updateImageToNewDpi() called on non image cursor ($_originStory key=$key)',
+    );
 
     if (_Logger.logging) {
-      _Logger.log(chalk.brightGreen(
-          'ENTERING _updateImageToNewDpi( newDevicePixelRatio=$newDevicePixelRatio ) '));
+      _Logger.log(
+        'ENTERING _updateImageToNewDpi( newDevicePixelRatio=$newDevicePixelRatio ) ',
+      );
     }
     // we at least need the original image in the cache so we can scale a new one..
     if (!_dprBitmapCache.containsKey(nativeDevicePixelRatio)) {
@@ -920,9 +1008,11 @@ class CustomMouseCursor extends MouseCursor {
 
       if (_Logger.logging) {
         _Logger.log(
-            '  nativeDevicePixelRatio=$nativeDevicePixelRatio  cache has _dprBitmapCache=$_dprBitmapCache');
+          '  nativeDevicePixelRatio=$nativeDevicePixelRatio  cache has _dprBitmapCache=$_dprBitmapCache',
+        );
         _Logger.log(
-            '  _updateImageToNewDpi() updating by SCALING image/hotspot by adjustHotSpotRatio=$rescaleRatioRequiredForImage  (changed to hotX=$hotX hotY=$hotY)');
+          '  _updateImageToNewDpi() updating by SCALING image/hotspot by adjustHotSpotRatio=$rescaleRatioRequiredForImage  (changed to hotX=$hotX hotY=$hotY)',
+        );
       }
       late final ui.Image uiImage;
       if (!kIsWeb && Platform.isWindows) {
@@ -931,8 +1021,9 @@ class CustomMouseCursor extends MouseCursor {
         final rawBgraUint8 = cacheEntry.imageBuffer;
 
         if (_Logger.logging) {
-          _Logger.log(chalk.red.onBrightWhite(
-              'about to use decodeImageFromPixels() to decode BRGA buffer and scale'));
+          _Logger.log(
+            'about to use decodeImageFromPixels() to decode BRGA buffer and scale',
+          );
         }
         // Decode our raw BGRA pixel buffer back to a uiImage.
         final Completer<ui.Image> completer = Completer<ui.Image>();
@@ -942,47 +1033,58 @@ class CustomMouseCursor extends MouseCursor {
           cacheEntry.height,
           PixelFormat.bgra8888,
           completer.complete,
-          targetWidth:
-              (cacheEntry.width * rescaleRatioRequiredForImage).round(),
-          targetHeight:
-              (cacheEntry.height * rescaleRatioRequiredForImage).round(),
+          targetWidth: (cacheEntry.width * rescaleRatioRequiredForImage)
+              .round(),
+          targetHeight: (cacheEntry.height * rescaleRatioRequiredForImage)
+              .round(),
           allowUpscaling: true,
         );
         uiImage = await completer.future;
         if (_Logger.logging) {
-          _Logger.log(chalk.red.onBrightWhite(
-              'DONE WITH decodeImageFromPixels() width=${uiImage.width} height=${uiImage.height}'));
+          _Logger.log(
+            'DONE WITH decodeImageFromPixels() width=${uiImage.width} height=${uiImage.height}',
+          );
         }
       } else {
         if (_Logger.logging) {
-          _Logger.log(chalk.red(
-              '_dprBitmapCache.containsKey(nativeDevicePixelRatio)=${_dprBitmapCache.containsKey(nativeDevicePixelRatio)}'));
+          _Logger.log(
+            '_dprBitmapCache.containsKey(nativeDevicePixelRatio)=${_dprBitmapCache.containsKey(nativeDevicePixelRatio)}',
+          );
         }
         final rawUint8 = _dprBitmapCache[nativeDevicePixelRatio]!.imageBuffer;
 
         if (_Logger.logging) {
-          _Logger.log(chalk.red.onBrightWhite(
-              'about to call _createUIImageFromUint8ListBufferPossiblyScale()'));
+          _Logger.log(
+            'about to call _createUIImageFromUint8ListBufferPossiblyScale()',
+          );
         }
         uiImage = await _createUIImageFromPNGUint8ListBufferAndPossiblyScale(
-            rawUint8,
-            rescaleRatioRequiredForImage: rescaleRatioRequiredForImage);
+          rawUint8,
+          rescaleRatioRequiredForImage: rescaleRatioRequiredForImage,
+        );
         if (_Logger.logging) {
-          _Logger.log(chalk.red.onBrightWhite(
-              'BACK FROM call to _createUIImageFromUint8ListBufferPossiblyScale()'));
+          _Logger.log(
+            'BACK FROM call to _createUIImageFromUint8ListBufferPossiblyScale()',
+          );
         }
       }
       if (_Logger.logging) {
         _Logger.log(
-            '  _updateImageToNewDpi() UPDATE Asset loaded image width=${uiImage.width} height=${uiImage.height}');
+          '  _updateImageToNewDpi() UPDATE Asset loaded image width=${uiImage.width} height=${uiImage.height}',
+        );
         _Logger.log(
-            '  calling image() with EXISTING ASSET CURSOR newDevicePixelRatio=$newDevicePixelRatio');
+          '  calling image() with EXISTING ASSET CURSOR newDevicePixelRatio=$newDevicePixelRatio',
+        );
       }
       await _commonCursorImageInstaller(
-          uiImage, hotX.round(), hotY.round(), newDevicePixelRatio,
-          key: key,
-          originStory: _CustomMouseCursorCreationType.image,
-          existingCursorToUpdate: this);
+        uiImage,
+        hotX.round(),
+        hotY.round(),
+        newDevicePixelRatio,
+        key: key,
+        originStory: _CustomMouseCursorCreationType.image,
+        existingCursorToUpdate: this,
+      );
     }
   }
 
@@ -1013,8 +1115,9 @@ class CustomMouseCursor extends MouseCursor {
     CustomMouseCursor? existingCursorToUpdate,
   }) async {
     if (_Logger.logging) {
-      _Logger.log(chalk.brightWhite(
-          'ENTERING _commonCursorImageInstaller() with existingCursorToUpdate=$existingCursorToUpdate'));
+      _Logger.log(
+        'ENTERING _commonCursorImageInstaller() with existingCursorToUpdate=$existingCursorToUpdate',
+      );
     }
     // todo: tmm - Maybe not best place but ensure we have callbacks to detect DevicePixelRatio changes ?
     _setupViewsOnMetricChangedCallbacks();
@@ -1028,7 +1131,8 @@ class CustomMouseCursor extends MouseCursor {
     if (_lastImageConfiguration != null) {
       if (_Logger.logging) {
         _Logger.log(
-            '  Using lastImageConfiguration devicePixelRatio = ${_lastImageConfiguration?.devicePixelRatio ?? 'ImageConfiguration MISSING DEVICEPIXELRATIO'}');
+          '  Using lastImageConfiguration devicePixelRatio = ${_lastImageConfiguration?.devicePixelRatio ?? 'ImageConfiguration MISSING DEVICEPIXELRATIO'}',
+        );
       }
       currentDevicePixelRatio =
           _getCurrentDevicePixelRatioFromLastConfigOrWindow();
@@ -1038,7 +1142,8 @@ class CustomMouseCursor extends MouseCursor {
       currentDevicePixelRatio = _getCurrentDevicePixelRatioFromWindow();
       if (_Logger.logging)
         _Logger.log(
-            '  _commonCursorImageInstaller() existingCursorToUpdate=$existingCursorToUpdate  Current currentDevicePixelRatio from WidgetsBinding! devicePixelRatio = $currentDevicePixelRatio');
+          '  _commonCursorImageInstaller() existingCursorToUpdate=$existingCursorToUpdate  Current currentDevicePixelRatio from WidgetsBinding! devicePixelRatio = $currentDevicePixelRatio',
+        );
     }
 
     // If a different DPR was sent for the image other that does NOT match the [currentDevicePixelRatio] then
@@ -1046,12 +1151,14 @@ class CustomMouseCursor extends MouseCursor {
     if (currentDevicePixelRatio != thisImagesDevicePixelRatio) {
       if (_Logger.logging) {
         _Logger.log(
-            '  !!!!!! In _commonCursorImageInstaller() Creation and thisImagesDevicePixelRatio DPR ($currentDevicePixelRatio) != NATIVE ($thisImagesDevicePixelRatio)');
+          '  !!!!!! In _commonCursorImageInstaller() Creation and thisImagesDevicePixelRatio DPR ($currentDevicePixelRatio) != NATIVE ($thisImagesDevicePixelRatio)',
+        );
       }
       currentDevicePixelRatio = thisImagesDevicePixelRatio;
       if (_Logger.logging) {
         _Logger.log(
-            '  CHANGED CURRENT TO MATCH thisImagesDevicePixelRatio=$thisImagesDevicePixelRatio FOR THIS CREATION');
+          '  CHANGED CURRENT TO MATCH thisImagesDevicePixelRatio=$thisImagesDevicePixelRatio FOR THIS CREATION',
+        );
       }
     }
 
@@ -1070,33 +1177,65 @@ class CustomMouseCursor extends MouseCursor {
       String? base64ImageDataUri;
       if (!kIsWeb) {
         registeredKey =
-            await _CustomMouseCursorPlatformInterface.registerCursor(key,
-                imageBuffer, width, height, hotX.toDouble(), hotY.toDouble());
+            await _CustomMouseCursorPlatformInterface.registerCursor(
+              key,
+              imageBuffer,
+              width,
+              height,
+              hotX.toDouble(),
+              hotY.toDouble(),
+            );
         assert(registeredKey == key);
       } else {
         // for the web the registeredKey *IS* the css cursor data-uri defining this cursor
-        base64ImageDataUri =
-            _createDataURIForImage(imageBuffer, thisImagesDevicePixelRatio);
+        base64ImageDataUri = _createDataURIForImage(
+          imageBuffer,
+          thisImagesDevicePixelRatio,
+        );
 
         registeredKey = _createCursorCSSDefinition(
-            base64ImageDataUri, hotX, hotY, thisImagesDevicePixelRatio, null);
+          base64ImageDataUri,
+          hotX,
+          hotY,
+          thisImagesDevicePixelRatio,
+          null,
+        );
       }
-      final cursor = CustomMouseCursor._(registeredKey, originStory,
-          thisImagesDevicePixelRatio, hotX, hotY, currentDevicePixelRatio);
+      final cursor = CustomMouseCursor._(
+        registeredKey,
+        originStory,
+        thisImagesDevicePixelRatio,
+        hotX,
+        hotY,
+        currentDevicePixelRatio,
+      );
 
       if (!kIsWeb) {
         cursor._dprBitmapCache[thisImagesDevicePixelRatio] =
             _CustomMouseCursorDPRBitmapCache(
-                imageBuffer, null, width, height, hotX, hotY);
+              imageBuffer,
+              null,
+              width,
+              height,
+              hotX,
+              hotY,
+            );
       } else {
         // Cache the base64ImageDataURI
         cursor._dprBitmapCache[thisImagesDevicePixelRatio] =
             _CustomMouseCursorDPRBitmapCache(
-                imageBuffer, base64ImageDataUri, width, height, hotX, hotY);
+              imageBuffer,
+              base64ImageDataUri,
+              width,
+              height,
+              hotX,
+              hotY,
+            );
 
         if (_Logger.logging) {
           _Logger.log(
-              'WEB Added TO CACHE for thisImagesDevicePixelRatio=$thisImagesDevicePixelRatio  !!');
+            'WEB Added TO CACHE for thisImagesDevicePixelRatio=$thisImagesDevicePixelRatio  !!',
+          );
         }
         //NO LONGER NEEDED//cursor._dprCSSCursorCache[thisImagesDevicePixelRatio] = registeredKey;
       }
@@ -1112,7 +1251,8 @@ class CustomMouseCursor extends MouseCursor {
       key = existingCursorToUpdate.key;
       if (_Logger.logging) {
         _Logger.log(
-            '  WE ARE in _commonCursorImageInstaller() UPDATING the backing image key=${_debugPrintPossibleCSSDataUriString(key)} ');
+          '  WE ARE in _commonCursorImageInstaller() UPDATING the backing image key=${_debugPrintPossibleCSSDataUriString(key)} ',
+        );
       }
       // WE ARE UPDATING an existing cursor's backing image, so delete previous image and
       if (!kIsWeb) {
@@ -1120,28 +1260,49 @@ class CustomMouseCursor extends MouseCursor {
         _CustomMouseCursorPlatformInterface.deleteCursor(key);
         // and create new version with new dpi image
         String newRegisteredKey =
-            await _CustomMouseCursorPlatformInterface.registerCursor(key,
-                imageBuffer, width, height, hotX.toDouble(), hotY.toDouble());
+            await _CustomMouseCursorPlatformInterface.registerCursor(
+              key,
+              imageBuffer,
+              width,
+              height,
+              hotX.toDouble(),
+              hotY.toDouble(),
+            );
 
         existingCursorToUpdate._dprBitmapCache[thisImagesDevicePixelRatio] =
             _CustomMouseCursorDPRBitmapCache(
-                imageBuffer, null, width, height, hotX, hotY);
+              imageBuffer,
+              null,
+              width,
+              height,
+              hotX,
+              hotY,
+            );
 
         assert(newRegisteredKey == key);
       } else {
         // for the web the registeredKey *IS* the css cursor data-uri defining this cursor
-        final base64ImageDataUri =
-            _createDataURIForImage(imageBuffer, thisImagesDevicePixelRatio);
+        final base64ImageDataUri = _createDataURIForImage(
+          imageBuffer,
+          thisImagesDevicePixelRatio,
+        );
         existingCursorToUpdate._dprBitmapCache[thisImagesDevicePixelRatio] =
             _CustomMouseCursorDPRBitmapCache(
-                imageBuffer, base64ImageDataUri, width, height, hotX, hotY);
+              imageBuffer,
+              base64ImageDataUri,
+              width,
+              height,
+              hotX,
+              hotY,
+            );
 
         existingCursorToUpdate.key = _createCursorCSSDefinition(
-            base64ImageDataUri,
-            hotX,
-            hotY,
-            thisImagesDevicePixelRatio,
-            existingCursorToUpdate._dprBitmapCache);
+          base64ImageDataUri,
+          hotX,
+          hotY,
+          thisImagesDevicePixelRatio,
+          existingCursorToUpdate._dprBitmapCache,
+        );
       }
       existingCursorToUpdate.currentCursorDevicePixelRatio =
           thisImagesDevicePixelRatio;
@@ -1149,18 +1310,19 @@ class CustomMouseCursor extends MouseCursor {
     }
   }
 
-  // Calls the approriate updateXXXXToNewDpi() method depending on this cursor's type ([originStory]).
+  // Calls the approriate updateXXXXToNewDpi() method depending on this cursor's type ([_originStory]).
   Future<void> _updateCursorToNewDpr(double newDevicePixelRatio) async {
     if (_Logger.logging) {
       _Logger.log(
-          '    UPDATING $originStory CURSOR dpr - CALLING cursor.updateXXXXToNewDpi( $newDevicePixelRatio );');
+        '    UPDATING $_originStory CURSOR dpr - CALLING cursor.updateXXXXToNewDpi( $newDevicePixelRatio );',
+      );
     }
-    if (originStory == _CustomMouseCursorCreationType.asset ||
-        originStory == _CustomMouseCursorCreationType.exactasset) {
+    if (_originStory == _CustomMouseCursorCreationType.asset ||
+        _originStory == _CustomMouseCursorCreationType.exactasset) {
       await _updateAssetToNewDpi(newDevicePixelRatio);
-    } else if (originStory == _CustomMouseCursorCreationType.icon) {
+    } else if (_originStory == _CustomMouseCursorCreationType.icon) {
       await _updateIconToNewDpi(newDevicePixelRatio);
-    } else if (originStory == _CustomMouseCursorCreationType.image) {
+    } else if (_originStory == _CustomMouseCursorCreationType.image) {
       await _updateImageToNewDpi(newDevicePixelRatio);
     }
   }
@@ -1169,10 +1331,12 @@ class CustomMouseCursor extends MouseCursor {
   // true if [desiredDevicePixelRatio] is in the cache and the switch is made.
   // false if [desiredDevicePixelRatio] is not found in the cache.
   bool switchToCachedDevicePixelRatioIfPossible(
-      double desiredDevicePixelRatio) {
+    double desiredDevicePixelRatio,
+  ) {
     if (false && _Logger.logging) {
-      _Logger.log(chalk.red(
-          'switchToCachedDevicePixelRatioIfPossible($desiredDevicePixelRatio) _dprBitmapCache.containsKey($_dprBitmapCache.containsKey(desiredDevicePixelRatio))=${_dprBitmapCache.containsKey(desiredDevicePixelRatio)}'));
+      _Logger.log(
+        'switchToCachedDevicePixelRatioIfPossible($desiredDevicePixelRatio) _dprBitmapCache.containsKey($_dprBitmapCache.containsKey(desiredDevicePixelRatio))=${_dprBitmapCache.containsKey(desiredDevicePixelRatio)}',
+      );
     }
     // First we check this cursors DPR cache
     // If it's in our cache then switch to the cached image for this DPR.
@@ -1180,19 +1344,21 @@ class CustomMouseCursor extends MouseCursor {
       if (!kIsWeb) {
         if (_Logger.logging) {
           _Logger.log(
-              '    Getting DPR $desiredDevicePixelRatio from cursors BITMAP cache!!!');
+            '    Getting DPR $desiredDevicePixelRatio from cursors BITMAP cache!!!',
+          );
         }
         final cachedInfo = _dprBitmapCache[desiredDevicePixelRatio]!;
         // WE ARE UPDATING an existing cursor's backing image, so delete previous image and
         _CustomMouseCursorPlatformInterface.deleteCursor(key);
         // get new version with new dpi image
         _CustomMouseCursorPlatformInterface.registerCursor(
-            key,
-            cachedInfo.imageBuffer,
-            cachedInfo.width,
-            cachedInfo.height,
-            cachedInfo.hotX.toDouble(),
-            cachedInfo.hotY.toDouble());
+          key,
+          cachedInfo.imageBuffer,
+          cachedInfo.width,
+          cachedInfo.height,
+          cachedInfo.hotX.toDouble(),
+          cachedInfo.hotY.toDouble(),
+        );
         currentCursorDevicePixelRatio = desiredDevicePixelRatio;
         return true;
       } else {
@@ -1201,7 +1367,8 @@ class CustomMouseCursor extends MouseCursor {
         // WE found this DPU in the cache so we know it is included in the cursor defintion
         if (_Logger.logging) {
           _Logger.log(
-              '     Found DPR $desiredDevicePixelRatio from cursors cache!!!  WE CAN SKIP THISONE');
+            '     Found DPR $desiredDevicePixelRatio from cursors cache!!!  WE CAN SKIP THISONE',
+          );
         }
         currentCursorDevicePixelRatio = desiredDevicePixelRatio;
         return true;
@@ -1213,9 +1380,12 @@ class CustomMouseCursor extends MouseCursor {
 
   /// Creates a CSS URL Data URI with the image definition
   static String _createDataURIForImage(
-      Uint8List imageBuffer, double forDebugging) {
-    final base64ImageDataUri =
-        base64.encode(imageBuffer); //.replaceAll('\n','').replaceAll('\r','');
+    Uint8List imageBuffer,
+    double forDebugging,
+  ) {
+    final base64ImageDataUri = base64.encode(
+      imageBuffer,
+    ); //.replaceAll('\n','').replaceAll('\r','');
     //TRACKINGDEBUG//final base64ImageDataUri = ' IMAGE-DATAURI FOR  DPR-$forDebugging';
     return 'url("data:image/png;base64,$base64ImageDataUri")';
   }
@@ -1280,14 +1450,16 @@ class CustomMouseCursor extends MouseCursor {
   /// cursor definitions, browsers expect 1.0x bitmap that THEY will scale when not using image-set.
   /// If there is not a 1.0x version of the bitmap in the cursors cache, then WE must create one.
   static String _createCursorCSSDefinition(
-      String base64ImageDataUri,
-      int hotX,
-      int hotY,
-      double nativeDevicePixelRatio,
-      Map<double, _CustomMouseCursorDPRBitmapCache>? dprBitmapCache) {
+    String base64ImageDataUri,
+    int hotX,
+    int hotY,
+    double nativeDevicePixelRatio,
+    Map<double, _CustomMouseCursorDPRBitmapCache>? dprBitmapCache,
+  ) {
     if (_Logger.logging) {
-      _Logger.log(chalk.bgYellow(
-          'Entered _createCursorCSSDefinition() and nativeDevicePixelRatio=$nativeDevicePixelRatio  dprBitmapCache=$dprBitmapCache'));
+      _Logger.log(
+        'Entered _createCursorCSSDefinition() and nativeDevicePixelRatio=$nativeDevicePixelRatio  dprBitmapCache=$dprBitmapCache',
+      );
     }
     //TRACKINGDEBUG//base64ImageDataUri='  ADDING DPR=$nativeDevicePixelRatio ';
 
@@ -1321,7 +1493,8 @@ class CustomMouseCursor extends MouseCursor {
         for (final dpr in dprs) {
           if (_Logger.logging) {
             _Logger.log(
-                '  Current DRP = $dpr   datauri=${_debugPrintPossibleCSSDataUriString(dprBitmapCache[dpr]!.base64ImageDataUri!)}');
+              '  Current DRP = $dpr   datauri=${_debugPrintPossibleCSSDataUriString(dprBitmapCache[dpr]!.base64ImageDataUri!)}',
+            );
           }
           String curDprBase64ImageDataUri =
               dprBitmapCache[dpr]!.base64ImageDataUri!;
@@ -1354,7 +1527,8 @@ class CustomMouseCursor extends MouseCursor {
 
     if (_Logger.logging) {
       _Logger.log(
-          '  LEAVING createCursorCSSDefinition() MADE CURSOR= "${_debugPrintPossibleCSSDataUriString(ret)}"!!!!');
+        '  LEAVING createCursorCSSDefinition() MADE CURSOR= "${_debugPrintPossibleCSSDataUriString(ret)}"!!!!',
+      );
     }
     return ret;
   }
@@ -1395,7 +1569,8 @@ class CustomMouseCursor extends MouseCursor {
     for (final cursor in all) {
       if (_Logger.logging) {
         _Logger.log(
-            'Calling dispose on ${_debugPrintPossibleCSSDataUriString(cursor.key)}');
+          'Calling dispose on ${_debugPrintPossibleCSSDataUriString(cursor.key)}',
+        );
       }
       if (!kIsWeb) {
         _CustomMouseCursorPlatformInterface.deleteCursor(cursor.key);
@@ -1411,7 +1586,8 @@ class CustomMouseCursor extends MouseCursor {
   /// If the platform is NOT web, or older style URL cursors are not being included in the defintion
   /// ([_useURLDataURICursorCSS] is false) then this method returns immediately.
   static Future<void> _createDevicePixelRatio1xVersion(
-      CustomMouseCursor cursor) async {
+    CustomMouseCursor cursor,
+  ) async {
     if (_Logger.logging) {
       _Logger.log('ENTERING _createDevicePixelRatio1xVersion() entered');
     }
@@ -1419,14 +1595,15 @@ class CustomMouseCursor extends MouseCursor {
         !_useURLDataURICursorCSS ||
         cursor._dprBitmapCache.containsKey(1.0)) {
       // this cursor alreay has a 1.0 DPR version present so it is set
-      if (_Logger.logging &&
-          cursor._dprBitmapCache.containsKey(1.0)) {
+      if (_Logger.logging && cursor._dprBitmapCache.containsKey(1.0)) {
         _Logger.log(
-            '   We found the 1.0X KEY - existing  _createDevicePixelRatio1xVersion()!!!!!');
+          '   We found the 1.0X KEY - existing  _createDevicePixelRatio1xVersion()!!!!!',
+        );
       }
       if (_Logger.logging) {
         _Logger.log(
-            'SHORT CIRCUIT exit _createDevicePixelRatio1xVersion() without having to do anything cursor._dprBitmapCache.containsKey(1.0)=${cursor._dprBitmapCache.containsKey(1.0)} kIsWeb=$kIsWeb  _useURLDataURICursorCSS=$_useURLDataURICursorCSS  ');
+          'SHORT CIRCUIT exit _createDevicePixelRatio1xVersion() without having to do anything cursor._dprBitmapCache.containsKey(1.0)=${cursor._dprBitmapCache.containsKey(1.0)} kIsWeb=$kIsWeb  _useURLDataURICursorCSS=$_useURLDataURICursorCSS  ',
+        );
       }
       return;
     }
@@ -1447,14 +1624,14 @@ class CustomMouseCursor extends MouseCursor {
   /// root widget's didChangeDependencies() handler.
   static void ensurePointersMatchDevicePixelRatio(BuildContext? context) async {
     if (_Logger.logging) {
-      _Logger.log(
-          chalk.color.hotpink('ENTERED ensurePointersMatchDevicePixelRatio()'));
+      _Logger.log('ENTERED ensurePointersMatchDevicePixelRatio()');
     }
     double devicePixelRatio = _getDevicePixelRatioFromView();
     if (devicePixelRatio == _lastEnsuredDevicePixelRatio) {
       if (_Logger.logging) {
-        _Logger.log(chalk.brightBlue(
-            '  lastEnsuredDevicePixelRatio IMMEDIATE RETURN already $_lastEnsuredDevicePixelRatio'));
+        _Logger.log(
+          '  lastEnsuredDevicePixelRatio IMMEDIATE RETURN already $_lastEnsuredDevicePixelRatio',
+        );
       }
       return;
     }
@@ -1467,24 +1644,30 @@ class CustomMouseCursor extends MouseCursor {
 
     if (_Logger.logging) {
       _Logger.log(
-          '  Determined Current currentDevicePixelRatio= $currentDevicePixelRatio');
+        '  Determined Current currentDevicePixelRatio= $currentDevicePixelRatio',
+      );
       _Logger.log(
-          '  createLocalImageConfiguration  devicePixelRatio=${_lastImageConfiguration!.devicePixelRatio}  platform=${_lastImageConfiguration!.platform}');
+        '  createLocalImageConfiguration  devicePixelRatio=${_lastImageConfiguration!.devicePixelRatio}  platform=${_lastImageConfiguration!.platform}',
+      );
       _Logger.log(
-          '\n\n  CHECKING ALL CURSORS==============================================');
+        '\n\n  CHECKING ALL CURSORS==============================================',
+      );
     }
     for (final cursor in _cursorCacheOfAllCreatedCursors.values) {
       if (_Logger.logging) {
         _Logger.log(
-            '\n--------------------------------------------------------\n    Checking DPR for cursor.originStory=${cursor.originStory}  key=${_debugPrintPossibleCSSDataUriString(cursor.key)}  ');
+          '\n--------------------------------------------------------\n    Checking DPR for cursor.originStory=${cursor._originStory}  key=${_debugPrintPossibleCSSDataUriString(cursor.key)}  ',
+        );
       }
       if (cursor.currentCursorDevicePixelRatio != currentDevicePixelRatio) {
         if (_Logger.logging) {
           _Logger.log(
-              '    Current DPI is different than cursors DPI!!!    cursor.currentCursorDevicePixelRatio=${cursor.currentCursorDevicePixelRatio} != currentDevicePixelRatio=$currentDevicePixelRatio');
+            '    Current DPI is different than cursors DPI!!!    cursor.currentCursorDevicePixelRatio=${cursor.currentCursorDevicePixelRatio} != currentDevicePixelRatio=$currentDevicePixelRatio',
+          );
         }
         if (cursor.switchToCachedDevicePixelRatioIfPossible(
-            currentDevicePixelRatio)) {
+          currentDevicePixelRatio,
+        )) {
           // found in cache
           continue;
         }
@@ -1508,8 +1691,10 @@ class CustomMouseCursor extends MouseCursor {
   /// If a context is supplied then [createLocalImageConfiguration] is used as normal to create the [ImageConfiguration]
   /// object.  Otherwise the devicePixelRatio from [PlatformDispatcher] is used (or the [foreceDevicePixelRatio] value)
   /// to create a ImageConfiguration().
-  static ImageConfiguration _createLocalImageConfigurationWithOrWithoutContext(
-      {BuildContext? context, double? forceDevicePixelRatio}) {
+  static ImageConfiguration _createLocalImageConfigurationWithOrWithoutContext({
+    BuildContext? context,
+    double? forceDevicePixelRatio,
+  }) {
     if (forceDevicePixelRatio != null || context == null) {
       // MAKE our own default ImageConfiguration() with devicePixelRatio from PlatformDispatcher
       // or the supplied forceDevicePixelRatio.
@@ -1644,8 +1829,9 @@ class CustomMouseCursor extends MouseCursor {
     }
 
     if (_Logger.logging) {
-      _Logger.log(chalk.color.orange(
-          'getDevicePixelRatioFromView() called    :  usePlatformDipatcherOnMetricsChanged=$_usePlatformDipatcherOnMetricsChanged'));
+      _Logger.log(
+        'getDevicePixelRatioFromView() called    :  usePlatformDipatcherOnMetricsChanged=$_usePlatformDipatcherOnMetricsChanged',
+      );
     }
     late double devicePixelRatio;
     if (_usePlatformDipatcherOnMetricsChanged) {
@@ -1661,7 +1847,8 @@ class CustomMouseCursor extends MouseCursor {
       for (final view in WidgetsBinding.instance.platformDispatcher.views) {
         if (_Logger.logging) {
           _Logger.log(
-              'View is DPR ${view.devicePixelRatio}   view.viewId=${view.viewId}');
+            'View is DPR ${view.devicePixelRatio}   view.viewId=${view.viewId}',
+          );
         }
         if (foundDevicePixelRatio == null) {
           foundDevicePixelRatio = view.devicePixelRatio;
@@ -1689,8 +1876,9 @@ class CustomMouseCursor extends MouseCursor {
     if (!_onMetricChangedCallbackSet && !_noOnMetricsChangedHook) {
       _onMetricChangedCallbackSet = true;
       if (_Logger.logging) {
-        _Logger.log(chalk.color.cornflowerblue(
-            'setupViewsOnMetricChangedCallbacks() called and BEING SET UP usePlatformDipatcherOnMetricsChanged=$_usePlatformDipatcherOnMetricsChanged'));
+        _Logger.log(
+          'setupViewsOnMetricChangedCallbacks() called and BEING SET UP usePlatformDipatcherOnMetricsChanged=$_usePlatformDipatcherOnMetricsChanged',
+        );
       }
       if (_usePlatformDipatcherOnMetricsChanged) {
         // Just use platformDispatcher instance
@@ -1699,7 +1887,8 @@ class CustomMouseCursor extends MouseCursor {
         WidgetsBinding.instance.platformDispatcher.onMetricsChanged = () {
           if (_Logger.hookLogging) {
             _Logger.log(
-                'CustomMouseCursor.onMetricsChanged() SINGLE instance.platformDispatcher() version!!!!! existedBeforeUsOnMetricsChanged=$existedBeforeUsOnMetricsChanged');
+              'CustomMouseCursor.onMetricsChanged() SINGLE instance.platformDispatcher() version!!!!! existedBeforeUsOnMetricsChanged=$existedBeforeUsOnMetricsChanged',
+            );
           }
           if (existedBeforeUsOnMetricsChanged != null) {
             existedBeforeUsOnMetricsChanged.call();
@@ -1715,9 +1904,11 @@ class CustomMouseCursor extends MouseCursor {
           view.platformDispatcher.onMetricsChanged = () {
             if (_Logger.hookLogging) {
               _Logger.log(
-                  'CustomMouseCursor.onMetricsChanged() view[].platformdispatcher.onMetricsChanged() !!!!! existedBeforeUsOnMetricsChanged=$existedBeforeUsOnMetricsChanged');
+                'CustomMouseCursor.onMetricsChanged() view[].platformdispatcher.onMetricsChanged() !!!!! existedBeforeUsOnMetricsChanged=$existedBeforeUsOnMetricsChanged',
+              );
               _Logger.log(
-                  'View is DPR ${view.devicePixelRatio}   view.viewId=${view.viewId}');
+                'View is DPR ${view.devicePixelRatio}   view.viewId=${view.viewId}',
+              );
             }
             if (existedBeforeUsOnMetricsChanged != null) {
               existedBeforeUsOnMetricsChanged.call();
@@ -1729,15 +1920,15 @@ class CustomMouseCursor extends MouseCursor {
     }
   }
 
-  static math.Random? randomGenerator; 
-  
+  static math.Random? randomGenerator;
+
   /// Generate a 16 digit random key to use for cursor's key on non web platforms.
   static String generateUniqueKey() {
     // md5 seemed overkill, replaced with random key.. //return md5.convert(input).toString();
 
     // generate a safe/random unique 16 digit id for the cursor
     // THIS IS A QUICK HACKED version..
-    // (add [generateUniqueKeysGenerated] count so we get a new seed even if we somehow are still on the 
+    // (add [generateUniqueKeysGenerated] count so we get a new seed even if we somehow are still on the
     //  same microsecond clock time
     randomGenerator ??= math.Random(DateTime.now().microsecond);
 
@@ -1757,7 +1948,8 @@ class CustomMouseCursor extends MouseCursor {
   /// Converts the uiImage to a Uint8List in either BGRA format for windows or to
   /// PNG format for all other platforms.
   static Future<Uint8List> _getImageBufferInPlatformSpecificFormat(
-      ui.Image uiImage) async {
+    ui.Image uiImage,
+  ) async {
     if (!kIsWeb && Platform.isWindows) {
       // we need to re-encode as BGRA
       return await _getBytesAsBGRAFromImage(uiImage);
@@ -1797,14 +1989,16 @@ class CustomMouseCursor extends MouseCursor {
 
   /// Creates am image from the specified icon.  This is essentially identical parameters
   /// to the Icon() flutter widget but creates a ui.Image instead.
-  static ui.Image _createImageFromIconSync(IconData icon,
-      {double size = 32,
-      Color color = Colors.black,
-      double? iconFill,
-      double? iconWeight,
-      double? iconGrade,
-      double? iconOpticalSize,
-      List<Shadow>? shadows}) {
+  static ui.Image _createImageFromIconSync(
+    IconData icon, {
+    double size = 32,
+    Color color = const Color(0xFF000000),
+    double? iconFill,
+    double? iconWeight,
+    double? iconGrade,
+    double? iconOpticalSize,
+    List<Shadow>? shadows,
+  }) {
     final PictureRecorder recorder = PictureRecorder();
     final Canvas canvas = Canvas(recorder);
     //final Paint paint = Paint()..color = Colors.red;
@@ -1839,10 +2033,7 @@ class CustomMouseCursor extends MouseCursor {
 
     late final ui.Image uiimage;
     try {
-      uiimage = picture.toImageSync(
-        size.floor(),
-        size.floor(),
-      );
+      uiimage = picture.toImageSync(size.floor(), size.floor());
     } finally {
       picture.dispose();
     }
@@ -1853,8 +2044,9 @@ class CustomMouseCursor extends MouseCursor {
   /// possibly scale it as well (if [rescaleRatioRequiredForImage]!=1.0) during the
   /// decoding process.
   static Future<ui.Image> _createUIImageFromPNGUint8ListBufferAndPossiblyScale(
-      Uint8List rawUint8,
-      {rescaleRatioRequiredForImage = 1.0}) async {
+    Uint8List rawUint8, {
+    rescaleRatioRequiredForImage = 1.0,
+  }) async {
     // nonscaled case just use decodeImageFromList()
     if (rescaleRatioRequiredForImage == 1.0) {
       return await decodeImageFromList(rawUint8);
@@ -1863,23 +2055,23 @@ class CustomMouseCursor extends MouseCursor {
     // decode and scale - new/non deprecated version
     final ui.Codec codec = await PaintingBinding.instance
         .instantiateImageCodecWithSize(
-            await ImmutableBuffer.fromUint8List(rawUint8),
-            getTargetSize: rescaleRatioRequiredForImage == 1.0
-                ? null
-                : (int width, int height) {
-                    return TargetImageSize(
-                        width: (width * rescaleRatioRequiredForImage).round(),
-                        height:
-                            (height * rescaleRatioRequiredForImage).round());
-                  });
+          await ImmutableBuffer.fromUint8List(rawUint8),
+          getTargetSize: rescaleRatioRequiredForImage == 1.0
+              ? null
+              : (int width, int height) {
+                  return TargetImageSize(
+                    width: (width * rescaleRatioRequiredForImage).round(),
+                    height: (height * rescaleRatioRequiredForImage).round(),
+                  );
+                },
+        );
     final ui.FrameInfo frameInfo = await codec.getNextFrame();
     return frameInfo.image;
   }
 }
 
 class _CustomMouseCursorSession extends MouseCursorSession {
-  _CustomMouseCursorSession(CustomMouseCursor cursor, int device)
-      : super(cursor, device);
+  _CustomMouseCursorSession(CustomMouseCursor super.cursor, super.device);
 
   @override
   CustomMouseCursor get cursor => super.cursor as CustomMouseCursor;
@@ -1890,10 +2082,7 @@ class _CustomMouseCursorSession extends MouseCursorSession {
       // for the web the cursor key is a CSS cursor data-uri definition
       return SystemChannels.mouseCursor.invokeMethod<void>(
         'activateSystemCursor',
-        <String, dynamic>{
-          'device': device,
-          'kind': cursor.key,
-        },
+        <String, dynamic>{'device': device, 'kind': cursor.key},
       );
     } else {
       if (cursor.isValid) {
@@ -1926,27 +2115,31 @@ class _CustomMouseCursorPlatformInterface {
     double hotX,
     double hotY,
   ) async {
-    final cursorName = await _getMethodChannel()
-        .invokeMethod<String>(_getMethod(createCursorKey), <String, dynamic>{
-      'name': name,
-      'buffer': buffer,
-      'width': width,
-      'height': height,
-      'hotX': hotX,
-      'hotY': hotY,
-    });
+    final cursorName = await _getMethodChannel().invokeMethod<String>(
+      _getMethod(createCursorKey),
+      <String, dynamic>{
+        'name': name,
+        'buffer': buffer,
+        'width': width,
+        'height': height,
+        'hotX': hotX,
+        'hotY': hotY,
+      },
+    );
     assert(cursorName == name);
     return cursorName!;
   }
 
   static Future<void> deleteCursor(String name) async {
-    await _getMethodChannel()
-        .invokeMethod(_getMethod(deleteCursorMethod), {"name": name});
+    await _getMethodChannel().invokeMethod(_getMethod(deleteCursorMethod), {
+      "name": name,
+    });
   }
 
   static Future<void> setSystemCursor(String name) async {
-    await _getMethodChannel()
-        .invokeMethod(_getMethod(setCursorMethod), {"name": name});
+    await _getMethodChannel().invokeMethod(_getMethod(setCursorMethod), {
+      "name": name,
+    });
   }
 
   static MethodChannel _getMethodChannel() {
@@ -2002,8 +2195,14 @@ class _CustomMouseCursorFromIconOriginInfo {
 /// On the web platform this also caches the image's generated [base64ImageDataUri]
 /// so that it can be re-used when generating web cursors which support additional devicePixelRatios.
 class _CustomMouseCursorDPRBitmapCache {
-  const _CustomMouseCursorDPRBitmapCache(this.imageBuffer,
-      this.base64ImageDataUri, this.width, this.height, this.hotX, this.hotY);
+  const _CustomMouseCursorDPRBitmapCache(
+    this.imageBuffer,
+    this.base64ImageDataUri,
+    this.width,
+    this.height,
+    this.hotX,
+    this.hotY,
+  );
   final Uint8List imageBuffer;
   final String? base64ImageDataUri;
   final int width;
